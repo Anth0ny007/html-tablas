@@ -1,0 +1,60 @@
+name: Autograding Tests
+'on':
+  push:
+  repository_dispatch:
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+    
+    # Cachear node_modules
+    - name: Cache node_modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-node-
+    
+    - name: Instalar dependencias
+      run: npm install
+    
+    - name: Ejercicio 18 - Uso de tablas HTML
+      id: ejercicio-18
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Ejercicio 18 - Uso de tablas HTML
+        setup-command: ''
+        command: npm test tests/ejercicio/18-tablas-html.test.js
+        timeout: 10
+        max-score: 50
+    
+    - name: Ejercicio 19 - Tablas HTML avanzadas
+      id: ejercicio-19
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Ejercicio 19 - Tablas HTML avanzadas
+        setup-command: ''
+        command: npm test tests/ejercicio/19-tablas-avanzadas.test.js
+        timeout: 10
+        max-score: 50
+    
+    - name: Autograding Reporter
+      uses: classroom-resources/autograding-grading-reporter@v1
+      env:
+        EJERCICIO-18_RESULTS: "${{steps.ejercicio-18.outputs.result}}"
+        EJERCICIO-19_RESULTS: "${{steps.ejercicio-19.outputs.result}}"
+      with:
+        runners: ejercicio-18,ejercicio-19
